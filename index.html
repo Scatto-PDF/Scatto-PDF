@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scanner PDF</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: pratico, calmo, da strumento
+IDEA: piano dello scanner, fogli posati su vetro scuro
+PICTURE: le pagine stesse come fogli di carta
+COLOUR/TYPE: grafite, carta bianca, rosso segnale; Archivo
+LAYOUT: barra in alto, griglia pagine, dock fisso in basso */
+:root{color-scheme:light dark;--bg:light-dark(#eceae4,#141518);--card:light-dark(#fff,#1f2126);--ink:light-dark(#17181b,#f1f0ec);--mute:light-dark(#5d6068,#a3a6ad);--line:light-dark(#d6d3cb,#2e3138);--acc:#e2412b;--glass:#1b1d22}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:14px max(4vw,16px);position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+h1{font-size:24px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px}
+.sp{flex:1}
+.pri{background:var(--acc);color:#fff;font-weight:600;padding:0 18px}
+.pri:disabled{opacity:.4;cursor:default}
+.ghost{padding:0 14px;border:1px solid var(--line);background:var(--card)}
+main{padding:18px max(4vw,16px);max-width:1240px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.pg{background:var(--card);border-radius:10px;padding:8px;box-shadow:0 1px 0 var(--line),0 8px 20px -12px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px}
+.pg .th{display:block;width:100%;aspect-ratio:3/4;padding:0;background:#fff;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.pg img{width:100%;height:100%;object-fit:contain;display:block}
+.pg .row{display:flex;align-items:center;gap:2px}
+.pg .n{font-weight:800;font-size:14px;flex:1;padding-left:4px}
+.ic{width:40px;min-height:40px;display:grid;place-items:center;color:var(--mute)}
+.ic:hover{color:var(--ink);background:var(--bg)}
+.ic svg{width:20px;height:20px}
+.empty{display:grid;place-items:center;text-align:center;padding:6vh 0;gap:14px}
+.empty svg{width:min(260px,60vw)}
+.empty h2{font-size:28px;margin:0;line-height:1.1;text-wrap:balance}
+.empty p{margin:0;color:var(--mute);max-width:34ch}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;align-items:center;gap:22px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--glass);color:#fff}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;padding:4px 10px}
+.dock svg{width:24px;height:24px}
+.shot{width:70px;height:70px;border-radius:50%!important;background:var(--acc)!important;border:4px solid #fff!important;justify-content:center}
+.shot svg{width:30px;height:30px}
+input[type=file]{display:none}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:20;max-width:92vw;font-size:15px}
+.toast.on{display:flex}.toast button{color:var(--acc);font-weight:600;min-height:32px}
+/* editor */
+#ed{position:fixed;inset:0;z-index:10;background:var(--glass);color:#fff;display:none;flex-direction:column}
+#ed.on{display:flex}
+.eh{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.eh b{flex:1;text-align:center}
+.eh button{padding:0 14px;color:#fff}.eh .pri{color:#fff}
+.stage{flex:1;position:relative;display:grid;place-items:center;padding:22px;overflow:hidden;touch-action:none}
+.box{position:relative}
+.box canvas{display:block;max-width:100%}
+.box svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.h{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;touch-action:none;cursor:grab;display:grid;place-items:center}
+.h::after{content:"";width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.tabs{display:flex;justify-content:center;gap:6px;padding:6px}
+.tabs button{padding:0 18px;color:#bbb}.tabs button.on{color:#fff;background:#2c2f36}
+.tools{padding:8px 14px calc(12px + env(safe-area-inset-bottom));display:grid;gap:10px;max-width:640px;width:100%;margin:auto}
+.chips{display:flex;gap:8px;overflow-x:auto;justify-content:center;flex-wrap:wrap}
+.chips button{padding:0 14px;background:#2c2f36;color:#ddd}
+.chips button.on{background:#fff;color:#111;font-weight:600}
+.sl{display:grid;grid-template-columns:7em minmax(0,1fr);align-items:center;gap:10px;font-size:14px;color:#ccc}
+input[type=range]{width:100%;accent-color:var(--acc);min-height:32px}
+dialog{border:0;border-radius:16px;background:var(--card);color:var(--ink);padding:20px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:0 0 12px;font-size:22px}
+dialog label{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--mute)}
+dialog input,dialog select{font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.msg{font-size:14px;color:var(--acc);min-height:1.2em;margin:0 0 8px}
+.busy{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.5);display:none;place-items:center;color:#fff;font-weight:600}
+.busy.on{display:grid}
+@media(max-width:600px){h1{font-size:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sub{display:none}}
+@media(prefers-reduced-motion:no-preference){.pg{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
+</style></head><body>
+<header><div><h1>Scanner PDF</h1><div class="sub" id="cnt">Nessuna pagina</div></div><span class="sp"></span>
+<button class="ghost" id="clr" hidden>Svuota</button><button class="pri" id="exp" disabled>Esporta PDF</button></header>
+<main><div class="grid" id="grid"></div>
+<div class="empty" id="empty">
+<svg viewBox="0 0 260 180" aria-hidden="true"><rect x="20" y="150" width="220" height="14" rx="7" fill="#000" opacity=".12"/><g transform="rotate(-8 100 90)"><rect x="50" y="20" width="110" height="140" rx="6" fill="#fff" stroke="#d6d3cb"/></g><g transform="rotate(5 150 90)"><rect x="95" y="14" width="110" height="140" rx="6" fill="#fff" stroke="#d6d3cb"/><rect x="112" y="36" width="60" height="8" rx="4" fill="#17181b"/><g fill="#c9c6be"><rect x="112" y="56" width="76" height="5" rx="2.5"/><rect x="112" y="68" width="70" height="5" rx="2.5"/><rect x="112" y="80" width="76" height="5" rx="2.5"/><rect x="112" y="92" width="52" height="5" rx="2.5"/></g><path d="M100 18h18M100 18v18M200 18h-18M200 18v18M100 150h18M100 150v-18M200 150h-18M200 150v-18" stroke="#e2412b" stroke-width="5" stroke-linecap="round"/></g></svg>
+<h2>Scansiona il primo documento</h2><p>Scatta con la fotocamera oppure importa foto e file già salvati sul telefono. Poi ritaglia, migliora ed esporta in PDF.</p></div>
+</main>
+<nav class="dock">
+<button id="bGal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Galleria</button>
+<button id="bCam" class="shot" aria-label="Scatta"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+<button id="bFil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>File</button>
+</nav>
+<input type="file" id="cam" accept="image/*" capture="environment">
+<input type="file" id="gal" accept="image/*" multiple>
+<input type="file" id="fil" accept="image/*,application/pdf,.pdf" multiple>
+
+<div id="ed"><div class="eh"><button id="eCan">Annulla</button><b id="eT">Pagina</b><button class="pri" id="eOk">Fatto</button></div>
+<div class="stage" id="stage"><div class="box" id="box"><canvas id="cv"></canvas><svg id="ov"><polygon id="poly" fill="rgba(226,65,43,.15)" stroke="#e2412b" stroke-width="2"/></svg></div></div>
+<div class="tabs"><button id="tCrop" class="on">Ritaglia</button><button id="tFlt">Filtri</button></div>
+<div class="tools" id="toolsCrop"><div class="chips"><button id="qAuto">Rileva bordi</button><button id="qAll">Pagina intera</button><button id="qIn">Margine 5%</button><button class="rot">Ruota 90°</button></div><div class="sl" style="grid-template-columns:1fr;text-align:center">Trascina i quattro angoli sui bordi del foglio: la prospettiva viene raddrizzata.</div></div>
+<div class="tools" id="toolsFlt" hidden><div class="chips" id="fl"></div>
+<label class="sl">Luminosità<input type="range" id="sB" min="-80" max="80" value="0"></label>
+<label class="sl">Contrasto<input type="range" id="sK" min="-80" max="80" value="0"></label>
+<div class="chips"><button class="rot">Ruota 90°</button><button id="fAll">Applica a tutte</button></div></div></div>
+
+<dialog id="dx"><h3>Esporta PDF</h3>
+<label>Nome file<input id="xName" value="Scansione"></label>
+<label>Formato pagina<select id="xFmt"><option value="a4">A4</option><option value="letter">Lettera</option><option value="fit">Adatta all'immagine</option></select></label>
+<label>Qualità<select id="xQ"><option value="h">Alta (file più grande)</option><option value="m" selected>Media</option><option value="l">Bassa (file leggero)</option></select></label>
+<p class="msg" id="xMsg"></p><div class="acts"><button class="ghost" id="xCan">Chiudi</button><button class="pri" id="xGo">Crea PDF</button></div></dialog>
+<dialog id="dc"><h3>Svuotare tutto?</h3><p>Tutte le pagine verranno eliminate.</p><div class="acts"><button class="ghost" id="cNo">No</button><button class="pri" id="cYes">Svuota</button></div></dialog>
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
+<div class="busy" id="busy"><span id="bMsg">Elaborazione…</span></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const MAX=2200,FULL=[[0,0],[1,0],[1,1],[0,1]];
+const FL=[['orig','Originale'],['enh','Migliora'],['gray','Grigi'],['bw','Bianco e nero']];
+let pages=[],uid=0,undo=null,dl=null;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const busy=(on,t)=>{$('bMsg').textContent=t||'Elaborazione…';$('busy').classList.toggle('on',on)};
+const wait=()=>new Promise(r=>setTimeout(r,20));
+function toast(t,u){$('tMsg').textContent=t;undo=u||null;$('tUndo').hidden=!u;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('on'),5000)}
+function fit(img,max){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,s=Math.min(1,max/Math.max(w,h));const c=mk(Math.round(w*s),Math.round(h*s));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
+function loadImg(b){return new Promise((r,j)=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);r(i)};i.onerror=()=>{URL.revokeObjectURL(u);j(new Error('img'))};i.src=u})}
+function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)})}
+const newPage=(c,o={})=>({id:++uid,src:c,q:FULL.map(a=>a.slice()),rot:0,f:'enh',b:0,k:0,...o});
+
+/* ---- elaborazione immagine ---- */
+function solve(A,B){const n=8;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}const X=Array(n);for(let i=n-1;i>=0;i--){let s=B[i];for(let c=i+1;c<n;c++)s-=A[i][c]*X[c];X[i]=s/A[i][i]}return X}
+function homog(a,b){const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=a[i],[u,v]=b[i];A.push([x,y,1,0,0,0,-x*u,-y*u]);B.push(u);A.push([0,0,0,x,y,1,-x*v,-y*v]);B.push(v)}return solve(A,B)}
+const isFull=q=>q.every((v,i)=>v[0]===FULL[i][0]&&v[1]===FULL[i][1]);
+function warp(s,q){const W=s.width,H=s.height;if(isFull(q)){const c=mk(W,H);c.getContext('2d').drawImage(s,0,0);return c}
+const P=q.map(([x,y])=>[x*W,y*H]),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+let w=Math.max(d(P[0],P[1]),d(P[3],P[2])),h=Math.max(d(P[0],P[3]),d(P[1],P[2]));const sc=Math.min(1,MAX/Math.max(w,h));w=Math.max(2,Math.round(w*sc));h=Math.max(2,Math.round(h*sc));
+const M=homog([[0,0],[w,0],[w,h],[0,h]],P),S=s.getContext('2d').getImageData(0,0,W,H).data,o=mk(w,h),ox=o.getContext('2d'),od=ox.createImageData(w,h),D=od.data,R=W*4;
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){const z=M[6]*x+M[7]*y+1;let u=(M[0]*x+M[1]*y+M[2])/z,v=(M[3]*x+M[4]*y+M[5])/z;u=u<0?0:u>W-1.001?W-1.001:u;v=v<0?0:v>H-1.001?H-1.001:v;
+const x0=u|0,y0=v|0,fx=u-x0,fy=v-y0,i0=(y0*W+x0)*4,k=(y*w+x)*4;
+for(let c=0;c<3;c++)D[k+c]=(S[i0+c]*(1-fx)+S[i0+4+c]*fx)*(1-fy)+(S[i0+R+c]*(1-fx)+S[i0+R+4+c]*fx)*fy;D[k+3]=255}
+ox.putImageData(od,0,0);return o}
+function rotate(c,r){if(!r)return c;const o=r%2?mk(c.height,c.width):mk(c.width,c.height),x=o.getContext('2d');x.translate(o.width/2,o.height/2);x.rotate(r*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
+function filt(c,f,b,k){const W=c.width,H=c.height,x=c.getContext('2d'),im=x.getImageData(0,0,W,H),d=im.data,n=d.length;
+if(f!=='orig'){const hist=new Uint32Array(256);for(let i=0;i<n;i+=4)hist[(.299*d[i]+.587*d[i+1]+.114*d[i+2])|0]++;
+const pc=p=>{let t=0,lim=p*n/4;for(let v=0;v<256;v++){t+=hist[v];if(t>=lim)return v}return 255};
+if(f==='bw'){const g=new Float32Array(W*H);for(let i=0,j=0;i<n;i+=4,j++)g[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;for(let xx=0;xx<W;xx++){s+=g[y*W+xx];I[(y+1)*(W+1)+xx+1]=I[y*(W+1)+xx+1]+s}}
+const r=Math.max(8,Math.round(Math.max(W,H)/40));for(let y=0;y<H;y++){const y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(let xx=0;xx<W;xx++){const x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1),m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((y1-y0)*(x1-x0));const v=g[y*W+xx]<m*.86?0:255,i=(y*W+xx)*4;d[i]=d[i+1]=d[i+2]=v}}}
+else{const lo=pc(.02),hi=Math.max(lo+20,pc(.9)),sc=255/(hi-lo);for(let i=0;i<n;i+=4){if(f==='gray'){const g=(.299*d[i]+.587*d[i+1]+.114*d[i+2]-lo)*sc;d[i]=d[i+1]=d[i+2]=g}else for(let c=0;c<3;c++)d[i+c]=(d[i+c]-lo)*sc}}}
+if(b||k){const K=(259*(k+255))/(255*(259-k));for(let i=0;i<n;i+=4)for(let c=0;c<3;c++)d[i+c]=K*(d[i+c]-128)+128+b}
+x.putImageData(im,0,0);return c}
+/* ---- rilevamento bordi automatico ---- */
+function blur(v,W,H,r){const t=new Float32Array(W*H),o=new Float32Array(W*H);
+for(let y=0;y<H;y++){let s=0;const b=y*W;for(let x=-r;x<=r;x++)s+=v[b+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[b+x]=s/(2*r+1);s+=v[b+Math.min(W-1,x+r+1)]-v[b+Math.max(0,x-r)]}}
+for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){o[y*W+x]=s/(2*r+1);s+=t[Math.min(H-1,y+r+1)*W+x]-t[Math.max(0,y-r)*W+x]}}return o}
+function detect(src){try{const c=fit(src,400),W=c.width,H=c.height,N=W*H,d=c.getContext('2d').getImageData(0,0,W,H).data;
+let v=new Float32Array(N);for(let i=0,j=0;j<N;i+=4,j++){const r=d[i],g=d[i+1],b=d[i+2];v[j]=.299*r+.587*g+.114*b-.6*(Math.max(r,g,b)-Math.min(r,g,b))}
+v=blur(blur(v,W,H,2),W,H,2);let lo=1e9,hi=-1e9;for(let j=0;j<N;j++){if(v[j]<lo)lo=v[j];if(v[j]>hi)hi=v[j]}if(hi-lo<25)return null;
+const bin=new Uint8Array(N),hist=new Float64Array(256),sc=255/(hi-lo);for(let j=0;j<N;j++){const b=Math.min(255,((v[j]-lo)*sc)|0);bin[j]=b;hist[b]++}
+let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let wB=0,sB=0,best=0,t=127;for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=i*hist[i];const m1=sB/wB,m2=(sum-sB)/wF,bt=wB*wF*(m1-m2)**2;if(bt>best){best=bt;t=i}}
+let m=new Float32Array(N);for(let j=0;j<N;j++)m[j]=bin[j]>t?1:0;
+const thr=(r,t)=>{m=blur(m,W,H,r);for(let j=0;j<N;j++)m[j]=m[j]>t?1:0};thr(3,.02);thr(3,.98);/* chiusura: riempie il testo */thr(2,.98);m=blur(m,W,H,2);/* apertura: stacca ponti sottili */
+const lab=new Int32Array(N),stk=[];let L=0;const area=[0];
+for(let s=0;s<N;s++){if(m[s]<.03||lab[s])continue;L++;let a=0;lab[s]=L;stk.push(s);while(stk.length){const p=stk.pop();a++;const x=p%W;for(const q of[p-W,p+W,x?p-1:-1,x<W-1?p+1:-1])if(q>=0&&q<N&&!lab[q]&&m[q]>=.03){lab[q]=L;stk.push(q)}}area.push(a)}
+if(!L)return null;let k=lab[(H>>1)*W+(W>>1)];if(!k||area[k]<N*.1){k=1;for(let i=2;i<=L;i++)if(area[i]>area[k])k=i}if(area[k]<N*.1)return null;
+const pts=[];for(let y=0;y<H;y++){let a=-1,b=-1;for(let x=0;x<W;x++)if(lab[y*W+x]===k){if(a<0)a=x;b=x}if(a>=0)pts.push([a,y],[b,y])}
+for(let x=0;x<W;x++){let a=-1,b=-1;for(let y=0;y<H;y++)if(lab[y*W+x]===k){if(a<0)a=y;b=y}if(a>=0)pts.push([x,a],[x,b])}
+pts.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lw=[],up=[];
+for(const p of pts){while(lw.length>1&&cr(lw[lw.length-2],lw[lw.length-1],p)<=0)lw.pop();lw.push(p)}
+for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+const hull=lw.slice(0,-1).concat(up.slice(0,-1));if(hull.length<4)return null;
+let ix=hull.map((_,i)=>i);while(ix.length>4){let bi=0,ba=1e18;for(let i=0;i<ix.length;i++){const a=hull[ix[(i+ix.length-1)%ix.length]],b=hull[ix[i]],c=hull[ix[(i+1)%ix.length]],ar=Math.abs(cr(a,b,c));if(ar<ba){ba=ar;bi=i}}ix.splice(bi,1)}
+/* affina: retta ai minimi quadrati per ogni lato, angoli = intersezioni */
+const lines=ix.map((s,i)=>{const e=ix[(i+1)%4],seg=[];for(let j=s;;j=(j+1)%hull.length){seg.push(hull[j]);if(j===e)break}
+const cut=seg.length>=8?Math.floor(seg.length*.15):0,P=seg.slice(cut,seg.length-cut);let mx=0,my=0;for(const p of P){mx+=p[0];my+=p[1]}mx/=P.length;my/=P.length;
+let sxx=0,syy=0,sxy=0;for(const p of P){const dx=p[0]-mx,dy=p[1]-my;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy}const th=.5*Math.atan2(2*sxy,sxx-syy);return[mx,my,Math.cos(th),Math.sin(th)]});
+let Q=ix.map((s,i)=>{const A=lines[(i+3)%4],B=lines[i],den=A[2]*B[3]-A[3]*B[2],h=hull[s];if(Math.abs(den)<.2)return h;const u=((B[0]-A[0])*B[3]-(B[1]-A[1])*B[2])/den,p=[A[0]+u*A[2],A[1]+u*A[3]];return Math.hypot(p[0]-h[0],p[1]-h[1])<.12*Math.max(W,H)?p:h});
+Q=Q.map(([x,y])=>[Math.min(1,Math.max(0,(x+.5)/W)),Math.min(1,Math.max(0,(y+.5)/H))]);
+const cx=Q.reduce((s,p)=>s+p[0],0)/4,cy=Q.reduce((s,p)=>s+p[1],0)/4;Q.sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));
+let s0=0;for(let i=1;i<4;i++)if(Q[i][0]+Q[i][1]<Q[s0][0]+Q[s0][1])s0=i;Q=Q.slice(s0).concat(Q.slice(0,s0));
+let qa=0;for(let i=0;i<4;i++){const a=Q[i],b=Q[(i+1)%4];qa+=a[0]*b[1]-b[0]*a[1]}qa=Math.abs(qa)/2;if(qa<.1||qa>.97)return null;
+for(let i=0;i<4;i++)if(cr(Q[i],Q[(i+1)%4],Q[(i+2)%4])<=0)return null;return Q}catch(e){return null}}
+const proc=p=>filt(rotate(warp(p.src,p.q),p.rot),p.f,p.b,p.k);
+function render(p){p.out=proc(p);const t=fit(p.out,420);p.th=t.toDataURL('image/jpeg',.75)}
+
+/* ---- import ---- */
+async function addFiles(list){const fs=[...list];if(!fs.length)return;let n=0,bad=0;
+for(const f of fs){try{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){await addPdf(f,()=>n++)}else{busy(true,'Importo '+(n+1)+'…');await wait();const c=fit(await loadImg(f),MAX),q=detect(c),p=newPage(c,q?{q}:{});render(p);pages.push(p);n++}}catch(e){bad++}}
+busy(false);draw();save();if(bad)toast(bad+' file non letti (formato non supportato)');else if(n)toast(n===1?'Pagina aggiunta':n+' pagine aggiunte')}
+async function addPdf(f,inc){busy(true,'Apro il PDF…');
+if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
+const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+for(let i=1;i<=doc.numPages;i++){busy(true,'PDF: pagina '+i+' di '+doc.numPages);const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:Math.min(3,1800/Math.max(v0.width,v0.height))}),c=mk(Math.round(v.width),Math.round(v.height)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;const p=newPage(c,{f:'orig'});render(p);pages.push(p);inc()}}
+$('bCam').onclick=()=>$('cam').click();$('bGal').onclick=()=>$('gal').click();$('bFil').onclick=()=>$('fil').click();
+for(const id of['cam','gal','fil'])$(id).onchange=e=>{addFiles(e.target.files);e.target.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();addFiles(e.dataTransfer.files)});
+
+/* ---- griglia ---- */
+const I={l:'<path d="m15 6-6 6 6 6"/>',r:'<path d="m9 6 6 6-6 6"/>',e:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',d:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
+const ic=(a,t,i)=>`<button class="ic" data-a="${a}" data-i="${i}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${I[a]}</svg></button>`;
+function draw(){const n=pages.length;$('empty').hidden=!!n;$('exp').disabled=!n;$('clr').hidden=!n;$('cnt').textContent=n?n+(n===1?' pagina':' pagine'):'Nessuna pagina';
+$('grid').innerHTML=pages.map((p,i)=>`<div class="pg"><button class="th" data-a="e" data-i="${i}" aria-label="Modifica pagina ${i+1}"><img src="${p.th}" alt=""></button><div class="row"><span class="n">${i+1}</span>${ic('l','Sposta prima',i)}${ic('r','Sposta dopo',i)}${ic('e','Modifica',i)}${ic('d','Elimina',i)}</div></div>`).join('')}
+$('grid').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+if(a==='e')openEd(i);else if(a==='d'){const [p]=pages.splice(i,1);draw();save();toast('Pagina '+(i+1)+' eliminata',()=>{pages.splice(i,0,p);draw();save()})}
+else{const j=a==='l'?i-1:i+1;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];draw();save()}};
+$('tUndo').onclick=()=>{if(undo)undo();undo=null;$('toast').classList.remove('on')};
+$('clr').onclick=()=>$('dc').showModal();$('cNo').onclick=()=>$('dc').close();
+$('cYes').onclick=()=>{const old=pages;pages=[];$('dc').close();draw();save();toast('Pagine eliminate',()=>{pages=old;draw();save()})};
+
+/* ---- editor ---- */
+let E=null,cur=-1,mode='crop',small=null;const cv=$('cv'),box=$('box');const hs=[];
+for(let i=0;i<4;i++){const h=document.createElement('div');h.className='h';box.appendChild(h);hs.push(h);
+h.onpointerdown=e=>{h.setPointerCapture(e.pointerId);h.onpointermove=m=>{const r=cv.getBoundingClientRect();E.q[i]=[Math.min(1,Math.max(0,(m.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(m.clientY-r.top)/r.height))];quad()}};
+h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null}}
+function sizeCv(c){const st=$('stage'),mw=st.clientWidth-44,mh=st.clientHeight-44,s=Math.min(mw/c.width,mh/c.height);cv.width=c.width;cv.height=c.height;cv.style.width=c.width*s+'px';cv.style.height=c.height*s+'px';cv.getContext('2d').drawImage(c,0,0)}
+function quad(){hs.forEach((h,i)=>{h.style.left=E.q[i][0]*100+'%';h.style.top=E.q[i][1]*100+'%'});const w=cv.clientWidth,ht=cv.clientHeight;$('poly').setAttribute('points',E.q.map(([x,y])=>x*w+','+y*ht).join(' '))}
+function show(){const crop=mode==='crop';$('tCrop').classList.toggle('on',crop);$('tFlt').classList.toggle('on',!crop);$('toolsCrop').hidden=!crop;$('toolsFlt').hidden=crop;hs.forEach(h=>h.hidden=!crop);$('ov').style.display=crop?'':'none';
+if(crop){sizeCv(small);quad()}else sizeCv(proc({...E,src:small}));
+$('fl').innerHTML=FL.map(([k,t])=>`<button data-f="${k}" class="${E.f===k?'on':''}">${t}</button>`).join('');$('sB').value=E.b;$('sK').value=E.k}
+function openEd(i){cur=i;const p=pages[i];E={q:p.q.map(a=>a.slice()),rot:p.rot,f:p.f,b:p.b,k:p.k};small=fit(p.src,1000);mode='crop';$('eT').textContent='Pagina '+(i+1);$('ed').classList.add('on');requestAnimationFrame(show)}
+$('tCrop').onclick=()=>{mode='crop';show()};$('tFlt').onclick=()=>{mode='flt';show()};
+$('qAuto').onclick=()=>{const q=detect(pages[cur].src);if(q){E.q=q;quad()}else toast('Bordi non trovati: sistema gli angoli a mano')};
+$('qAll').onclick=()=>{E.q=FULL.map(a=>a.slice());quad()};$('qIn').onclick=()=>{E.q=[[.05,.05],[.95,.05],[.95,.95],[.05,.95]];quad()};
+document.querySelectorAll('.rot').forEach(b=>b.onclick=()=>{E.rot=(E.rot+1)%4;if(mode==='crop'){mode='flt'}show()});
+$('fl').onclick=e=>{const b=e.target.closest('[data-f]');if(b){E.f=b.dataset.f;show()}};
+let tm;const sl=()=>{E.b=+$('sB').value;E.k=+$('sK').value;clearTimeout(tm);tm=setTimeout(show,60)};$('sB').oninput=sl;$('sK').oninput=sl;
+$('eCan').onclick=()=>$('ed').classList.remove('on');
+$('eOk').onclick=async()=>{const p=pages[cur];Object.assign(p,E);$('ed').classList.remove('on');busy(true);await wait();render(p);busy(false);draw();save()};
+$('fAll').onclick=async()=>{busy(true,'Applico a tutte…');await wait();for(const p of pages){p.f=E.f;p.b=E.b;p.k=E.k}pages[cur].q=E.q;pages[cur].rot=E.rot;for(const p of pages){render(p);await wait()}busy(false);$('ed').classList.remove('on');draw();save();toast('Filtro applicato a tutte le pagine')};
+addEventListener('resize',()=>{if($('ed').classList.contains('on'))show()});
+
+/* ---- esporta ---- */
+$('exp').onclick=()=>{$('xMsg').textContent='';$('dx').showModal()};$('xCan').onclick=()=>$('dx').close();
+$('xGo').onclick=async()=>{const msg=$('xMsg');msg.textContent='';
+const Q={h:[.92,MAX],m:[.8,1700],l:[.6,1200]}[$('xQ').value],fmt=$('xFmt').value;let name=($('xName').value.trim()||'Scansione').replace(/[\\/:*?"<>|]/g,'')+'.pdf';
+busy(true,'Creo il PDF…');try{if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+let doc=null;for(let i=0;i<pages.length;i++){busy(true,'PDF: pagina '+(i+1)+' di '+pages.length);await wait();const c=fit(pages[i].out,Q[1]),land=c.width>c.height;
+let pw,ph;if(fmt==='fit'){pw=c.width*.24;ph=c.height*.24}else{const a=fmt==='a4'?[210,297]:[215.9,279.4];[pw,ph]=land?[a[1],a[0]]:a}
+const o=land?'l':'p';if(!doc)doc=new jspdf.jsPDF({orientation:o,unit:'mm',format:[pw,ph]});else doc.addPage([pw,ph],o);
+const s=Math.min(pw/c.width,ph/c.height),w=c.width*s,h=c.height*s;doc.addImage(c.toDataURL('image/jpeg',Q[0]),'JPEG',(pw-w)/2,(ph-h)/2,w,h)}
+const blob=doc.output('blob');busy(false);if(!dl){/* fuori da Claude (es. GitHub Pages): download normale */const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('dx').close();toast('PDF creato: '+name);return}
+await dl.save({filename:name,data:blob});$('dx').close();toast('PDF salvato: '+name)}
+catch(e){busy(false);const c=e&&e.code;msg.textContent=c==='declined'?'Salvataggio annullato.':c==='host_unavailable'?'Questa app non può salvare file: apri la pagina in un browser.':c==='rate_limited'?'Attendi un attimo e riprova.':'Errore durante la creazione del PDF. Riprova.'}};
+
+/* ---- memoria locale (solo questo dispositivo) ---- */
+let db=null;function idb(){return new Promise(r=>{try{const q=indexedDB.open('scanner',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+let st;function save(){clearTimeout(st);st=setTimeout(async()=>{try{if(!db)return;const rows=await Promise.all(pages.map(p=>new Promise(r=>p.src.toBlob(b=>r({b,q:p.q,rot:p.rot,f:p.f,k:p.k,br:p.b}),'image/jpeg',.92))));db.transaction('s','readwrite').objectStore('s').put(rows,'pages')}catch(e){}},400)}
+(async()=>{draw();db=await idb();if(db){try{const rows=await new Promise(r=>{const q=db.transaction('s').objectStore('s').get('pages');q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])});
+if(rows.length){busy(true,'Riapro le pagine…');for(const o of rows){const p=newPage(fit(await loadImg(o.b),MAX),{q:o.q,rot:o.rot,f:o.f,k:o.k,b:o.br});render(p);pages.push(p);await wait()}busy(false);draw()}}catch(e){busy(false)}}})();
+(async()=>{for(let t=0;t<30&&!(window.claude&&claude.use);t++)await new Promise(r=>setTimeout(r,100));try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
+}
+</script></body></html>
