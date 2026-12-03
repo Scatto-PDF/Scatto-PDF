@@ -1,4 +1,4 @@
-# Scanner PDF
+# Scatto-PDF
 
 Web app (un solo file `index.html`) per scansionare documenti dal telefono ed esportarli in PDF.
 
@@ -20,3 +20,10 @@ Apri `index.html` in un browser moderno, oppure pubblicalo con GitHub Pages
 ## Librerie (caricate da cdnjs solo quando servono)
 - [jsPDF 2.5.1](https://github.com/parallax/jsPDF) — creazione PDF
 - [pdf.js 3.11.174](https://github.com/mozilla/pdf.js) — import PDF
+
+## Installare sul telefono
+Apri il link di GitHub Pages:
+- **Android (Chrome)**: menu ⋮ → *Installa app* / *Aggiungi a schermata Home*.
+- **iPhone (Safari)**: Condividi → *Aggiungi alla schermata Home*.
+
+Funziona anche offline dopo la prima apertura.
