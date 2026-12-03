@@ -1,5 +1,5 @@
 // Scatto-PDF: cache per uso offline
-const CACHE = 'scatto-pdf-v1';
+const CACHE = 'scatto-pdf-v2';
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const LIBS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',

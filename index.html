@@ -2,7 +2,8 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scatto-PDF</title>
-<meta name="theme-color" content="#17181b">
+<meta name="theme-color" content="#141518">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('scatto-tema')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Scatto-PDF">
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,6 +30,13 @@ h1{font-size:24px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.02e
 .sp{flex:1}
 .pri{background:var(--acc);color:#fff;font-weight:600;padding:0 18px}
 .pri:disabled{opacity:.4;cursor:default}
+.gear{width:44px;display:grid;place-items:center;color:var(--ink)}.gear:hover{background:var(--card)}.gear svg{width:24px;height:24px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.opt{border:2px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:8px;justify-items:center;font-weight:600;background:var(--bg)}
+.opt[aria-pressed=true]{border-color:var(--acc)}
+.opt i{display:block;width:100%;height:56px;border-radius:8px;border:1px solid var(--line)}
+.opt .d{background:linear-gradient(#141518 0 30%,#1f2126 30%)}.opt .l{background:linear-gradient(#eceae4 0 30%,#fff 30%)}
+.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}.ver{font-size:13px;color:var(--mute);margin:0}
 .ghost{padding:0 14px;border:1px solid var(--line);background:var(--card)}
 main{padding:18px max(4vw,16px);max-width:1240px;margin:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
@@ -85,7 +93,8 @@ dialog input,dialog select{font-size:16px;padding:10px;border-radius:10px;border
 @media(prefers-reduced-motion:no-preference){.pg{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 </style></head><body>
 <header><div><h1>Scatto-PDF</h1><div class="sub" id="cnt">Nessuna pagina</div></div><span class="sp"></span>
-<button class="ghost" id="clr" hidden>Svuota</button><button class="pri" id="exp" disabled>Esporta PDF</button></header>
+<button class="pri" id="exp" disabled>Esporta PDF</button>
+<button class="gear" id="set" aria-label="Impostazioni" title="Impostazioni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
 <main><div class="grid" id="grid"></div>
 <div class="empty" id="empty">
 <svg viewBox="0 0 260 180" aria-hidden="true"><rect x="20" y="150" width="220" height="14" rx="7" fill="#000" opacity=".12"/><g transform="rotate(-8 100 90)"><rect x="50" y="20" width="110" height="140" rx="6" fill="#fff" stroke="#d6d3cb"/></g><g transform="rotate(5 150 90)"><rect x="95" y="14" width="110" height="140" rx="6" fill="#fff" stroke="#d6d3cb"/><rect x="112" y="36" width="60" height="8" rx="4" fill="#17181b"/><g fill="#c9c6be"><rect x="112" y="56" width="76" height="5" rx="2.5"/><rect x="112" y="68" width="70" height="5" rx="2.5"/><rect x="112" y="80" width="76" height="5" rx="2.5"/><rect x="112" y="92" width="52" height="5" rx="2.5"/></g><path d="M100 18h18M100 18v18M200 18h-18M200 18v18M100 150h18M100 150v-18M200 150h-18M200 150v-18" stroke="#e2412b" stroke-width="5" stroke-linecap="round"/></g></svg>
@@ -114,6 +123,13 @@ dialog input,dialog select{font-size:16px;padding:10px;border-radius:10px;border
 <label>Formato pagina<select id="xFmt"><option value="a4">A4</option><option value="letter">Lettera</option><option value="fit">Adatta all'immagine</option></select></label>
 <label>Qualità<select id="xQ"><option value="h">Alta (file più grande)</option><option value="m" selected>Media</option><option value="l">Bassa (file leggero)</option></select></label>
 <p class="msg" id="xMsg"></p><div class="acts"><button class="ghost" id="xCan">Chiudi</button><button class="pri" id="xGo">Crea PDF</button></div></dialog>
+<dialog id="ds"><h3>Impostazioni</h3>
+<p class="lbl">Tema</p>
+<div class="opts"><button class="opt" data-t="dark" aria-pressed="false"><i class="d"></i>Scuro</button><button class="opt" data-t="light" aria-pressed="false"><i class="l"></i>Chiaro</button></div>
+<p class="lbl">Pagine</p>
+<button class="ghost" id="clr" style="width:100%;margin-bottom:16px">Svuota tutte le pagine</button>
+<p class="ver">Scatto-PDF · le pagine restano solo su questo dispositivo.</p>
+<div class="acts"><button class="pri" id="sOk">Fatto</button></div></dialog>
 <dialog id="dc"><h3>Svuotare tutto?</h3><p>Tutte le pagine verranno eliminate.</p><div class="acts"><button class="ghost" id="cNo">No</button><button class="pri" id="cYes">Svuota</button></div></dialog>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Annulla</button></div>
 <div class="busy" id="busy"><span id="bMsg">Elaborazione…</span></div>
@@ -204,13 +220,13 @@ document.addEventListener('dragover',e=>e.preventDefault());document.addEventLis
 /* ---- griglia ---- */
 const I={l:'<path d="m15 6-6 6 6 6"/>',r:'<path d="m9 6 6 6-6 6"/>',e:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',d:'<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'};
 const ic=(a,t,i)=>`<button class="ic" data-a="${a}" data-i="${i}" aria-label="${t}" title="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${I[a]}</svg></button>`;
-function draw(){const n=pages.length;$('empty').hidden=!!n;$('exp').disabled=!n;$('clr').hidden=!n;$('cnt').textContent=n?n+(n===1?' pagina':' pagine'):'Nessuna pagina';
+function draw(){const n=pages.length;$('empty').hidden=!!n;$('exp').disabled=!n;$('clr').disabled=!n;$('cnt').textContent=n?n+(n===1?' pagina':' pagine'):'Nessuna pagina';
 $('grid').innerHTML=pages.map((p,i)=>`<div class="pg"><button class="th" data-a="e" data-i="${i}" aria-label="Modifica pagina ${i+1}"><img src="${p.th}" alt=""></button><div class="row"><span class="n">${i+1}</span>${ic('l','Sposta prima',i)}${ic('r','Sposta dopo',i)}${ic('e','Modifica',i)}${ic('d','Elimina',i)}</div></div>`).join('')}
 $('grid').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
 if(a==='e')openEd(i);else if(a==='d'){const [p]=pages.splice(i,1);draw();save();toast('Pagina '+(i+1)+' eliminata',()=>{pages.splice(i,0,p);draw();save()})}
 else{const j=a==='l'?i-1:i+1;if(j<0||j>=pages.length)return;[pages[i],pages[j]]=[pages[j],pages[i]];draw();save()}};
 $('tUndo').onclick=()=>{if(undo)undo();undo=null;$('toast').classList.remove('on')};
-$('clr').onclick=()=>$('dc').showModal();$('cNo').onclick=()=>$('dc').close();
+$('clr').onclick=()=>{$('ds').close();$('dc').showModal()};$('cNo').onclick=()=>$('dc').close();
 $('cYes').onclick=()=>{const old=pages;pages=[];$('dc').close();draw();save();toast('Pagine eliminate',()=>{pages=old;draw();save()})};
 
 /* ---- editor ---- */
@@ -247,6 +263,13 @@ const s=Math.min(pw/c.width,ph/c.height),w=c.width*s,h=c.height*s;doc.addImage(c
 const blob=doc.output('blob');busy(false);if(!dl){/* fuori da Claude (es. GitHub Pages): download normale */const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);$('dx').close();toast('PDF creato: '+name);return}
 await dl.save({filename:name,data:blob});$('dx').close();toast('PDF salvato: '+name)}
 catch(e){busy(false);const c=e&&e.code;msg.textContent=c==='declined'?'Salvataggio annullato.':c==='host_unavailable'?'Questa app non può salvare file: apri la pagina in un browser.':c==='rate_limited'?'Attendi un attimo e riprova.':'Errore durante la creazione del PDF. Riprova.'}};
+
+/* ---- impostazioni: tema ---- */
+const R=document.documentElement;
+function setTheme(t){R.dataset.theme=t;try{localStorage.setItem('scatto-tema',t)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#141518':'#eceae4';document.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
+setTheme(R.dataset.theme==='light'?'light':'dark');
+$('set').onclick=()=>$('ds').showModal();$('sOk').onclick=()=>$('ds').close();
+document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
 
 /* ---- memoria locale (solo questo dispositivo) ---- */
 let db=null;function idb(){return new Promise(r=>{try{const q=indexedDB.open('scanner',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
