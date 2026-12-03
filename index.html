@@ -36,7 +36,13 @@ h1{font-size:24px;font-weight:800;margin:0;line-height:1.05;letter-spacing:-.02e
 .opt[aria-pressed=true]{border-color:var(--acc)}
 .opt i{display:block;width:100%;height:56px;border-radius:8px;border:1px solid var(--line)}
 .opt .d{background:linear-gradient(#141518 0 30%,#1f2126 30%)}.opt .l{background:linear-gradient(#eceae4 0 30%,#fff 30%)}
-.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}.ver{font-size:13px;color:var(--mute);margin:0}
+.lbl{font-size:14px;color:var(--mute);margin:0 0 8px}
+dialog{max-height:88vh;overflow:auto}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;font-size:16px;color:var(--ink);min-height:44px;cursor:pointer}
+.sw input{appearance:none;width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s;min-height:0;padding:0;border:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw input:checked{background:var(--acc)}.sw input:checked::after{left:25px}
+.ghost:disabled{opacity:.4;cursor:default}.ver{font-size:13px;color:var(--mute);margin:0}
 .ghost{padding:0 14px;border:1px solid var(--line);background:var(--card)}
 main{padding:18px max(4vw,16px);max-width:1240px;margin:auto}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
@@ -126,6 +132,12 @@ dialog input,dialog select{font-size:16px;padding:10px;border-radius:10px;border
 <dialog id="ds"><h3>Impostazioni</h3>
 <p class="lbl">Tema</p>
 <div class="opts"><button class="opt" data-t="dark" aria-pressed="false"><i class="d"></i>Scuro</button><button class="opt" data-t="light" aria-pressed="false"><i class="l"></i>Chiaro</button></div>
+<p class="lbl">Scansione</p>
+<label class="sw">Rileva bordi in automatico<input type="checkbox" id="iAuto"></label>
+<label>Filtro predefinito<select id="iFlt"><option value="orig">Originale</option><option value="enh">Migliora</option><option value="gray">Grigi</option><option value="bw">Bianco e nero</option></select></label>
+<p class="lbl">PDF</p>
+<label>Formato predefinito<select id="iFmt"><option value="a4">A4</option><option value="letter">Lettera</option><option value="fit">Adatta all'immagine</option></select></label>
+<label>Qualità predefinita<select id="iQ"><option value="h">Alta</option><option value="m">Media</option><option value="l">Bassa</option></select></label>
 <p class="lbl">Pagine</p>
 <button class="ghost" id="clr" style="width:100%;margin-bottom:16px">Svuota tutte le pagine</button>
 <p class="ver">Scatto-PDF · le pagine restano solo su questo dispositivo.</p>
@@ -147,7 +159,9 @@ function toast(t,u){$('tMsg').textContent=t;undo=u||null;$('tUndo').hidden=!u;$(
 function fit(img,max){const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,s=Math.min(1,max/Math.max(w,h));const c=mk(Math.round(w*s),Math.round(h*s));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c}
 function loadImg(b){return new Promise((r,j)=>{const u=URL.createObjectURL(b),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);r(i)};i.onerror=()=>{URL.revokeObjectURL(u);j(new Error('img'))};i.src=u})}
 function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)})}
-const newPage=(c,o={})=>({id:++uid,src:c,q:FULL.map(a=>a.slice()),rot:0,f:'enh',b:0,k:0,...o});
+const S={auto:true,flt:'enh',fmt:'a4',q:'m'};try{Object.assign(S,JSON.parse(localStorage.getItem('scatto-imp')||'{}'))}catch(e){}
+const saveS=()=>{try{localStorage.setItem('scatto-imp',JSON.stringify(S))}catch(e){}};
+const newPage=(c,o={})=>({id:++uid,src:c,q:FULL.map(a=>a.slice()),rot:0,f:S.flt,b:0,k:0,...o});
 
 /* ---- elaborazione immagine ---- */
 function solve(A,B){const n=8;for(let i=0;i<n;i++){let m=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];B[r]-=f*B[i]}}const X=Array(n);for(let i=n-1;i>=0;i--){let s=B[i];for(let c=i+1;c<n;c++)s-=A[i][c]*X[c];X[i]=s/A[i][i]}return X}
@@ -207,7 +221,7 @@ function render(p){p.out=proc(p);const t=fit(p.out,420);p.th=t.toDataURL('image/
 
 /* ---- import ---- */
 async function addFiles(list){const fs=[...list];if(!fs.length)return;let n=0,bad=0;
-for(const f of fs){try{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){await addPdf(f,()=>n++)}else{busy(true,'Importo '+(n+1)+'…');await wait();const c=fit(await loadImg(f),MAX),q=detect(c),p=newPage(c,q?{q}:{});render(p);pages.push(p);n++}}catch(e){bad++}}
+for(const f of fs){try{if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){await addPdf(f,()=>n++)}else{busy(true,'Importo '+(n+1)+'…');await wait();const c=fit(await loadImg(f),MAX),q=S.auto?detect(c):null,p=newPage(c,q?{q}:{});render(p);pages.push(p);n++}}catch(e){bad++}}
 busy(false);draw();save();if(bad)toast(bad+' file non letti (formato non supportato)');else if(n)toast(n===1?'Pagina aggiunta':n+' pagine aggiunte')}
 async function addPdf(f,inc){busy(true,'Apro il PDF…');
 if(!window.pdfjsLib){await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}
@@ -252,7 +266,7 @@ $('fAll').onclick=async()=>{busy(true,'Applico a tutte…');await wait();for(con
 addEventListener('resize',()=>{if($('ed').classList.contains('on'))show()});
 
 /* ---- esporta ---- */
-$('exp').onclick=()=>{$('xMsg').textContent='';$('dx').showModal()};$('xCan').onclick=()=>$('dx').close();
+$('exp').onclick=()=>{$('xFmt').value=S.fmt;$('xQ').value=S.q;$('xMsg').textContent='';$('dx').showModal()};$('xCan').onclick=()=>$('dx').close();
 $('xGo').onclick=async()=>{const msg=$('xMsg');msg.textContent='';
 const Q={h:[.92,MAX],m:[.8,1700],l:[.6,1200]}[$('xQ').value],fmt=$('xFmt').value;let name=($('xName').value.trim()||'Scansione').replace(/[\\/:*?"<>|]/g,'')+'.pdf';
 busy(true,'Creo il PDF…');try{if(!window.jspdf)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
@@ -268,7 +282,9 @@ catch(e){busy(false);const c=e&&e.code;msg.textContent=c==='declined'?'Salvatagg
 const R=document.documentElement;
 function setTheme(t){R.dataset.theme=t;try{localStorage.setItem('scatto-tema',t)}catch(e){}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#141518':'#eceae4';document.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t))}
 setTheme(R.dataset.theme==='light'?'light':'dark');
-$('set').onclick=()=>$('ds').showModal();$('sOk').onclick=()=>$('ds').close();
+$('set').onclick=()=>{$('iAuto').checked=S.auto;$('iFlt').value=S.flt;$('iFmt').value=S.fmt;$('iQ').value=S.q;$('ds').showModal()};
+$('iAuto').onchange=e=>{S.auto=e.target.checked;saveS()};
+for(const[id,k]of[['iFlt','flt'],['iFmt','fmt'],['iQ','q']])$(id).onchange=e=>{S[k]=e.target.value;saveS()};$('sOk').onclick=()=>$('ds').close();
 document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
 
 /* ---- memoria locale (solo questo dispositivo) ---- */
